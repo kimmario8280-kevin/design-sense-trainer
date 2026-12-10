@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { generateRound } from "./problems";
+import { BLOCK, generateRound } from "./problems";
 
 function seeded(seed: number) {
   let s = seed;
@@ -29,8 +29,8 @@ describe("generateRound", () => {
     }
   });
 
-  test("시간 제한: 그리기 5초, 눈대중 관찰 3초 + 답변 5초", () => {
-    for (const p of round) expect(p.timeLimitMs).toBe(p.mode === "draw" ? 5000 : 8000);
+  test("시간 제한: 그리기 10초, 눈대중 관찰 5초 + 답변 10초", () => {
+    for (const p of round) expect(p.timeLimitMs).toBe(p.mode === "draw" ? 10000 : 15000);
   });
 
   test("눈대중 슬라이더 시작값은 0–250 범위 정수, 문제 id는 서로 다르다", () => {
@@ -48,20 +48,15 @@ describe("generateRound", () => {
     expect(a).not.toBe(b);
   });
 
-  test("눈대중 선과 최대 250mm 미리보기가 도면 안에 들어간다", () => {
+  test("눈대중 두 블록은 최대 250mm 답변까지 도면 안에 들어간다", () => {
     for (let seed = 1; seed < 60; seed++) {
       for (const p of generateRound(seeded(seed)).filter((q) => q.mode === "estimate")) {
-        const rad = (p.geometry.baseAngle * Math.PI) / 180;
-        const end = {
-          x: p.geometry.origin.x + 250 * Math.cos(rad),
-          y: p.geometry.origin.y + 250 * Math.sin(rad),
-        };
-        for (const pt of [p.geometry.origin, end]) {
-          expect(pt.x).toBeGreaterThanOrEqual(0);
-          expect(pt.x).toBeLessThanOrEqual(300);
-          expect(pt.y).toBeGreaterThanOrEqual(0);
-          expect(pt.y).toBeLessThanOrEqual(170);
-        }
+        const { origin } = p.geometry;
+        expect(p.geometry.baseAngle).toBe(0);
+        expect(origin.x - BLOCK.width).toBeGreaterThanOrEqual(0);
+        expect(origin.x + 250 + BLOCK.width).toBeLessThanOrEqual(300);
+        expect(origin.y - BLOCK.height / 2).toBeGreaterThanOrEqual(0);
+        expect(origin.y + BLOCK.height / 2).toBeLessThanOrEqual(170);
       }
     }
   });

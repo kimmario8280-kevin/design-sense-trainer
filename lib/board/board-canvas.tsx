@@ -16,7 +16,7 @@ export function BoardCanvas({
 }) {
   return (
     <div
-      className="relative mx-auto overflow-hidden rounded-md border border-primary/40 shadow-[0_0_0_1px_rgba(45,212,191,0.08)]"
+      className="relative mx-auto overflow-hidden rounded-md border border-primary/40 shadow-sm"
       style={{
         aspectRatio: `${WORLD.width} / ${WORLD.height}`,
         width: `min(100%, 1100px, calc((100vh - 340px) * ${WORLD.width} / ${WORLD.height}))`,

@@ -8,17 +8,16 @@ export type StageConfig = {
   title: "인턴" | "사원" | "대리" | "과장" | "수석 엔지니어";
   fullTol: number; // 만점 허용 오차(%)
   zeroTol: number; // 0점 오차(%)
-  grid: "full" | "major" | "none";
   passScore: number;
 };
 
 /** Requirement.md 5.3 스테이지 표 */
 export const STAGES: readonly StageConfig[] = [
-  { stage: 1, title: "인턴", fullTol: 3, zeroTol: 30, grid: "full", passScore: 600 },
-  { stage: 2, title: "사원", fullTol: 2, zeroTol: 25, grid: "full", passScore: 650 },
-  { stage: 3, title: "대리", fullTol: 1.5, zeroTol: 20, grid: "major", passScore: 700 },
-  { stage: 4, title: "과장", fullTol: 1, zeroTol: 15, grid: "major", passScore: 750 },
-  { stage: 5, title: "수석 엔지니어", fullTol: 0.5, zeroTol: 10, grid: "none", passScore: 800 },
+  { stage: 1, title: "인턴", fullTol: 3, zeroTol: 30, passScore: 600 },
+  { stage: 2, title: "사원", fullTol: 2, zeroTol: 25, passScore: 650 },
+  { stage: 3, title: "대리", fullTol: 1.5, zeroTol: 20, passScore: 700 },
+  { stage: 4, title: "과장", fullTol: 1, zeroTol: 15, passScore: 750 },
+  { stage: 5, title: "수석 엔지니어", fullTol: 0.5, zeroTol: 10, passScore: 800 },
 ];
 
 export const MAX_STAGE: StageNumber = 5;
@@ -39,12 +38,12 @@ export type Problem = {
   unit: "mm";
   prompt: string;
   geometry: {
-    origin: Point; // 눈대중 선의 시작점
-    baseAngle: number; // 눈대중 선의 방향(°, 화면 기준 시계 방향 양수)
+    origin: Point; // 눈대중 왼쪽 블록의 오른쪽 면 중심(거리의 기준점)
+    baseAngle: number; // 눈대중은 항상 0(가로 방향)
   };
   /** 눈대중 슬라이더의 무작위 시작값. 그리기에서는 0. */
   sliderStart: number;
-  timeLimitMs: number; // 그리기 5000, 눈대중은 관찰 3000 + 답변 5000
+  timeLimitMs: number; // 그리기 10000, 눈대중은 관찰 5000 + 답변 10000
 };
 
 export type ModeResult = {

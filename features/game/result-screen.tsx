@@ -76,7 +76,7 @@ export function ResultScreen({
         </div>
       )}
       {becameMaster && (
-        <div data-testid="master-title" className="rounded-md border border-amber-300/60 bg-amber-300/10 px-5 py-4 text-xl font-semibold text-amber-200">
+        <div data-testid="master-title" className="rounded-md border border-amber-500/60 bg-amber-100 px-5 py-4 text-xl font-semibold text-amber-800">
           {MASTER_TITLE} 칭호를 얻었습니다!
         </div>
       )}

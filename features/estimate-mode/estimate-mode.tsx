@@ -11,20 +11,14 @@ import { createTimer, type Timer } from "@/lib/board/timer";
 import { TimerBar } from "@/lib/board/timer-bar";
 import { useBoard } from "@/lib/board/use-board";
 import { COLORS, type View } from "@/lib/board/view";
-import { ANSWER_MS, ESTIMATE_MAX, OBSERVE_MS } from "@/lib/game/problems";
-import type { ModeProps, ModeResult, Point, Problem } from "@/lib/game/types";
+import { ANSWER_MS, BLOCK, ESTIMATE_MAX, OBSERVE_MS } from "@/lib/game/problems";
+import type { ModeProps, ModeResult } from "@/lib/game/types";
 
 import { evaluate } from "./evaluate";
 
 const RESULT_MS = 1500;
 
 type Phase = "observe" | "answer" | "result";
-
-function endPoint(problem: Problem, length: number): Point {
-  const rad = (problem.geometry.baseAngle * Math.PI) / 180;
-  const { origin } = problem.geometry;
-  return { x: origin.x + length * Math.cos(rad), y: origin.y + length * Math.sin(rad) };
-}
 
 export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
   const [phase, setPhase] = useState<Phase>("observe");
@@ -43,30 +37,35 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
 
   const render = (view: View) => {
     view.clear();
-    view.drawGrid(stageCfg.grid);
     const { origin } = problem.geometry;
+    const top = origin.y - BLOCK.height / 2;
+    const bottom = origin.y + BLOCK.height / 2;
+    const leftBlock = () => view.drawRect(origin.x - BLOCK.width, top, BLOCK.width, BLOCK.height, { fill: COLORS.line });
+    const rightBlock = (gap: number) => view.drawRect(origin.x + gap, top, BLOCK.width, BLOCK.height, { fill: COLORS.line });
     if (phase === "observe") {
-      const end = endPoint(problem, problem.target);
-      view.drawLine(origin, end, { color: COLORS.line, width: 3 });
-      view.drawDot(origin, COLORS.line);
-      view.drawDot(end, COLORS.line);
+      leftBlock();
+      rightBlock(problem.target);
     } else if (phase === "answer") {
-      // 선택값 길이의 미리보기 선
-      const end = endPoint(problem, value);
-      view.drawLine(origin, end, { color: COLORS.user, width: 3, dash: [8, 5] });
-      view.drawDot(origin, COLORS.user);
-      view.drawDot(end, COLORS.user);
+      // 왼쪽 블록은 기준으로 남고, 선택값만큼 떨어진 오른쪽 블록의 미리보기가 움직인다.
+      leftBlock();
+      view.drawRect(origin.x + value, top, BLOCK.width, BLOCK.height, {
+        fill: `${COLORS.user}33`,
+        stroke: COLORS.user,
+        width: 2,
+        dash: [6, 4],
+      });
     } else if (result) {
-      const actual = endPoint(problem, problem.target);
-      view.drawLine(origin, actual, { color: COLORS.line, width: 3 });
-      view.drawDot(origin, COLORS.line);
-      view.drawDot(actual, COLORS.line);
-      view.drawDimension(origin, actual, `${problem.target} mm`, COLORS.line, 10);
+      leftBlock();
+      rightBlock(problem.target);
+      view.drawDimension({ x: origin.x, y: bottom }, { x: origin.x + problem.target, y: bottom }, `${problem.target} mm`, COLORS.line, 8);
       if (result.userValue !== null) {
-        const mine = endPoint(problem, result.userValue);
-        view.drawLine(origin, mine, { color: COLORS.answer, width: 2, dash: [8, 5] });
-        view.drawDot(mine, COLORS.answer);
-        view.drawDimension(origin, mine, `${result.userValue} mm`, COLORS.answer, -10);
+        view.drawRect(origin.x + result.userValue, top, BLOCK.width, BLOCK.height, {
+          fill: `${COLORS.answer}33`,
+          stroke: COLORS.answer,
+          width: 2,
+          dash: [6, 4],
+        });
+        view.drawDimension({ x: origin.x, y: top }, { x: origin.x + result.userValue, y: top }, `${result.userValue} mm`, COLORS.answer, -8);
       }
     }
   };
@@ -98,7 +97,7 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
     setValue(clamped);
   }, []);
 
-  // 관찰 3초 → 답변 5초
+  // 관찰 5초 → 답변 10초
   useEffect(() => {
     const answer = createTimer(ANSWER_MS, { onEnd: () => submit(true) });
     answerTimerRef.current = answer;
@@ -155,14 +154,14 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
         {result && <ResultCard target={problem.target} result={result} />}
         {phase === "observe" && (
           <p className="absolute top-3 left-3 rounded-md bg-background/80 px-3 py-1.5 font-mono text-sm text-primary">
-            관찰 중: 선의 길이를 기억하세요
+            관찰 중: 두 블록 사이의 거리를 기억하세요
           </p>
         )}
       </BoardCanvas>
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-4">
           <p className="font-mono text-lg text-primary">
-            {phase === "observe" ? "선이 사라지면 길이를 슬라이더로 답하세요" : "기억한 선의 길이는?"}
+            {phase === "observe" ? "오른쪽 블록이 사라지면 거리를 슬라이더로 맞추세요" : "블록 사이 거리는?"}
           </p>
           <p data-testid="estimate-value" className="font-mono text-4xl font-bold tabular-nums">
             {value}
@@ -174,7 +173,7 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
             <MinusIcon />
           </Button>
           <Slider
-            aria-label="길이 답변"
+            aria-label="거리 답변"
             min={0}
             max={ESTIMATE_MAX}
             step={1}
