@@ -1,33 +1,70 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** 눈대중 문제에서 캔버스에 그려진 두 블록 사이의 거리(mm)를 픽셀에서 읽는다. */
-async function measureLineMm(page: Page): Promise<number> {
+/**
+ * 눈대중 문제에서 캔버스에 그려진 치수(mm)를 픽셀에서 읽는다.
+ * 블록(청록색)의 한가운데 가로줄에서 가장 넓은 빈 구간이 길이 문제는 두 블록 사이 거리, 원 문제는 원의 지름이다.
+ */
+async function measureMm(page: Page): Promise<number> {
   return page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="board-canvas"]')!;
     const ctx = canvas.getContext("2d")!;
     const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const dpr = canvas.width / canvas.clientWidth;
-    const columns = new Set<number>();
+    const isBlock = (x: number, y: number) => {
+      const i = (y * width + x) * 4;
+      return Math.abs(data[i] - 15) < 14 && Math.abs(data[i + 1] - 118) < 14 && Math.abs(data[i + 2] - 110) < 14;
+    };
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        if (Math.abs(data[i] - 15) < 14 && Math.abs(data[i + 1] - 118) < 14 && Math.abs(data[i + 2] - 110) < 14) columns.add(x);
+        if (!isBlock(x, y)) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
       }
     }
-    // 블록 색이 있는 열 사이에서 가장 넓은 빈 구간이 두 블록 사이의 거리다.
-    const xs = [...columns].sort((a, b) => a - b);
+    const row = Math.round((minY + maxY) / 2);
     let widest = 0;
-    for (let k = 1; k < xs.length; k++) widest = Math.max(widest, xs[k] - xs[k - 1] - 1);
-    const scale = canvas.clientWidth / 300;
-    return widest / dpr / scale;
+    let run = 0;
+    let seenBlock = false;
+    for (let x = minX; x <= maxX; x++) {
+      if (isBlock(x, row)) {
+        if (seenBlock) widest = Math.max(widest, run);
+        seenBlock = true;
+        run = 0;
+      } else {
+        run++;
+      }
+    }
+    return widest / dpr / (canvas.clientWidth / 300);
   });
 }
 
 async function playDraw(page: Page) {
-  const prompt = await page.getByText(/길이 \d+mm 직선을 그리세요/).innerText();
+  const prompt = await page.getByText(/(길이 \d+mm 직선|지름 Ø\d+mm 원)을 그리세요/).innerText();
+  const circle = prompt.includes("지름");
   const target = Number(/(\d+)mm/.exec(prompt)![1]);
   const box = (await page.getByTestId("board-canvas").boundingBox())!;
   const scale = box.width / 300;
+  if (circle) {
+    // 원을 한 바퀴 그린다. 보정된 정원의 지름이 목표와 같아야 만점이다.
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const r = (target / 2) * scale;
+    await page.mouse.move(cx + r, cy);
+    await page.mouse.down();
+    for (let k = 1; k <= 48; k++) {
+      const a = (k / 48) * Math.PI * 2;
+      await page.mouse.move(cx + r * Math.cos(a), cy + r * Math.sin(a));
+    }
+    await page.mouse.up();
+    await page.keyboard.press("Enter");
+    return;
+  }
   const y = box.y + box.height / 2;
   const x0 = box.x + 20;
   await page.mouse.move(x0, y);
@@ -40,7 +77,7 @@ async function playDraw(page: Page) {
 
 async function playEstimate(page: Page) {
   const submit = page.getByRole("button", { name: /^제출/ });
-  const target = Math.round(await measureLineMm(page));
+  const target = Math.round(await measureMm(page));
   await expect(submit).toBeEnabled({ timeout: 5000 });
   const current = Number((await page.getByTestId("estimate-value").innerText()).replace(/\D/g, ""));
   let diff = target - current;

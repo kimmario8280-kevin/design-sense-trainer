@@ -120,7 +120,7 @@ export function ResultScreen({
           {results.map((r, i) => (
             <TableRow key={r.problemId} data-testid="result-row">
               <TableCell className="font-mono">{i + 1}</TableCell>
-              <TableCell>{problems[i].mode === "draw" ? "그리기 길이" : "눈대중 길이"}</TableCell>
+              <TableCell>{problems[i].mode === "draw" ? "그리기" : "눈대중"} {problems[i].type === "length" ? "길이" : "지름"}</TableCell>
               <TableCell className="text-right font-mono">{problems[i].target} mm</TableCell>
               <TableCell className="text-right font-mono">{r.userValue === null ? "답 없음" : `${r.userValue.toFixed(1)} mm`}</TableCell>
               <TableCell className="text-right font-mono">{r.errorPercent === null ? "-" : `${r.errorPercent.toFixed(1)}%`}</TableCell>

@@ -7,7 +7,7 @@ import * as draw from "./draw-mode";
 import * as estimate from "./estimate-mode";
 
 const round = generateRound();
-const drawProblem = round.find((p) => p.mode === "draw")!;
+const drawProblem = round.find((p) => p.mode === "draw" && p.type === "length")!;
 const estimateProblem = round.find((p) => p.mode === "estimate")!;
 
 function assertShape(r: ModeResult, problem: Problem) {

@@ -11,7 +11,7 @@ import { createTimer, type Timer } from "@/lib/board/timer";
 import { TimerBar } from "@/lib/board/timer-bar";
 import { useBoard } from "@/lib/board/use-board";
 import { COLORS, type View } from "@/lib/board/view";
-import { ANSWER_MS, BLOCK, ESTIMATE_MAX } from "@/lib/game/problems";
+import { ANSWER_MS, BLOCK } from "@/lib/game/problems";
 import type { ModeProps, ModeResult } from "@/lib/game/types";
 
 import { evaluate } from "./evaluate";
@@ -20,7 +20,7 @@ const RESULT_MS = 1500;
 
 type Phase = "answer" | "result";
 
-export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
+export function EstimateMode({ problem, stageCfg, paused = false, onFinish }: ModeProps) {
   const [phase, setPhase] = useState<Phase>("answer");
   const [value, setValue] = useState(problem.sliderStart);
   const [result, setResult] = useState<ModeResult | null>(null);
@@ -28,7 +28,8 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
   const phaseRef = useRef<Phase>("answer");
   const valueRef = useRef(problem.sliderStart);
   const answerTimerRef = useRef<Timer | null>(null);
-  const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resultTimerRef = useRef<Timer | null>(null);
+  const pausedRef = useRef(paused);
   const onFinishRef = useRef(onFinish);
 
   useEffect(() => {
@@ -38,14 +39,31 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
   const render = (view: View) => {
     view.clear();
     const { origin } = problem.geometry;
+    if (problem.type === "circle") {
+      // 사각 블록에 원이 뚫려 있다. 블록과 원은 문제 내내 그대로이고, 맞출 것은 원의 지름이다.
+      const size = problem.geometry.blockSize ?? problem.target + 20;
+      const half = size / 2;
+      const left = origin.x - half;
+      const top = origin.y - half;
+      view.drawRect(left, top, size, size, { fill: COLORS.line });
+      view.drawCircle(origin, problem.target / 2, { fill: COLORS.background });
+      if (phase === "result" && result) {
+        const radius = problem.target / 2;
+        view.drawDimension({ x: origin.x - radius, y: top + size }, { x: origin.x + radius, y: top + size }, `Ø${problem.target} mm`, COLORS.line, 8);
+        if (result.userValue !== null) {
+          const mine = result.userValue / 2;
+          view.drawCircle(origin, mine, { stroke: COLORS.answer, width: 2, dash: [6, 4] });
+          view.drawDimension({ x: origin.x - mine, y: top }, { x: origin.x + mine, y: top }, `Ø${result.userValue} mm`, COLORS.answer, -8);
+        }
+      }
+      return;
+    }
     const top = origin.y - BLOCK.height / 2;
     const bottom = origin.y + BLOCK.height / 2;
-    // 두 블록은 처음부터 끝까지 제자리에 있다. 답에 따라 바뀌는 것은 거리 표시뿐이다.
+    // 두 블록은 처음부터 끝까지 제자리에 있다. 맞출 것은 두 블록 사이의 거리다.
     view.drawRect(origin.x - BLOCK.width, top, BLOCK.width, BLOCK.height, { fill: COLORS.line });
     view.drawRect(origin.x + problem.target, top, BLOCK.width, BLOCK.height, { fill: COLORS.line });
-    if (phase === "answer") {
-      view.drawText(`${value} mm`, { x: origin.x + problem.target / 2, y: top - 12 }, COLORS.user, 22);
-    } else if (result) {
+    if (phase === "result" && result) {
       view.drawDimension({ x: origin.x, y: bottom }, { x: origin.x + problem.target, y: bottom }, `${problem.target} mm`, COLORS.line, 8);
       if (result.userValue !== null) {
         view.drawDimension({ x: origin.x, y: top }, { x: origin.x + result.userValue, y: top }, `${result.userValue} mm`, COLORS.answer, -8);
@@ -53,11 +71,11 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
     }
   };
 
-  const { canvasRef, invalidate } = useBoard(render);
+  const { canvasRef, invalidate, scale } = useBoard(render, problem.world);
 
   const submit = useCallback(
     (timedOut: boolean) => {
-      if (phaseRef.current !== "answer") return;
+      if (phaseRef.current !== "answer" || pausedRef.current) return;
       phaseRef.current = "result";
       const timer = answerTimerRef.current;
       timer?.stop();
@@ -68,17 +86,19 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
       );
       setResult(res);
       setPhase("result");
-      finishTimeoutRef.current = setTimeout(() => onFinishRef.current(res), RESULT_MS);
+      const resultTimer = createTimer(RESULT_MS, { onEnd: () => onFinishRef.current(res) });
+      resultTimerRef.current = resultTimer;
+      resultTimer.start();
     },
     [problem, stageCfg],
   );
 
   const changeValue = useCallback((next: number) => {
-    if (phaseRef.current !== "answer") return;
-    const clamped = Math.min(ESTIMATE_MAX, Math.max(0, Math.round(next)));
+    if (phaseRef.current !== "answer" || pausedRef.current) return;
+    const clamped = Math.min(problem.sliderMax, Math.max(0, Math.round(next)));
     valueRef.current = clamped;
     setValue(clamped);
-  }, []);
+  }, [problem.sliderMax]);
 
   // 문제가 나타나는 순간부터 10초 안에 답한다.
   useEffect(() => {
@@ -89,9 +109,26 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
     return () => {
       cancelAnimationFrame(raf);
       answer.stop();
-      if (finishTimeoutRef.current) clearTimeout(finishTimeoutRef.current);
+      resultTimerRef.current?.stop();
     };
   }, [submit]);
+
+  // 일시정지: 타이머를 멈추고(결과 표시 중이면 결과 타이머도), 풀리면 남은 시간부터 이어 간다.
+  useEffect(() => {
+    pausedRef.current = paused;
+    for (const timer of [answerTimerRef.current, resultTimerRef.current]) {
+      if (!timer) continue;
+      if (paused) timer.pause();
+      else timer.resume();
+    }
+    if (paused) return;
+    const raf = requestAnimationFrame(() => {
+      const main = answerTimerRef.current;
+      if (main && phaseRef.current === "answer") setPhaseStartedAt(main.startedAt);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [paused]);
+
 
   useEffect(() => {
     invalidate();
@@ -100,7 +137,7 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
   // 키보드: ← → 1mm, Shift+← → 10mm, Enter 제출
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phaseRef.current !== "answer") return;
+      if (phaseRef.current !== "answer" || pausedRef.current) return;
       const target = e.target as HTMLElement | null;
       if (e.key === "Enter") {
         if (target?.closest("button")) return;
@@ -118,20 +155,20 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [submit, changeValue]);
 
-  const answering = phase === "answer";
+  const answering = phase === "answer" && !paused;
   const noFocus = (e: React.MouseEvent) => e.preventDefault();
 
   return (
     <div className="flex flex-col gap-3">
-      <TimerBar startedAt={phaseStartedAt} totalMs={ANSWER_MS} frozen={phase === "result"} />
-      {/* 축척을 보여 주면 px을 mm로 환산해 계산으로 풀 수 있어 눈대중 모드에서는 표시하지 않는다. */}
-      <BoardCanvas canvasRef={canvasRef} scale={null}>
+      <TimerBar startedAt={phaseStartedAt} totalMs={ANSWER_MS} frozen={phase === "result" || paused} />
+      {/* 축척 숫자를 보여 주면 px을 mm로 환산해 계산으로 풀 수 있어 눈대중 모드에서는 숨긴다. */}
+      <BoardCanvas canvasRef={canvasRef} scale={scale} world={problem.world} showScale={false}>
         {result && <ResultCard target={problem.target} result={result} />}
       </BoardCanvas>
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-4">
           <p className="font-mono text-lg text-primary">
-            두 블록 사이의 거리는?
+            {problem.type === "circle" ? "원의 지름은?" : "두 블록 사이의 거리는?"}
           </p>
           <p data-testid="estimate-value" className="font-mono text-4xl font-bold tabular-nums">
             {value}
@@ -145,7 +182,7 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
           <Slider
             aria-label="거리 답변"
             min={0}
-            max={ESTIMATE_MAX}
+            max={problem.sliderMax}
             step={1}
             largeStep={10}
             disabled={!answering}

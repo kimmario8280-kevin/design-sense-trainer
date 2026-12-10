@@ -50,3 +50,71 @@ export function straightnessPenalty(maxDeviation: number, length: number): numbe
 export function problemScore(accuracy: number, penalty: number): number {
   return Math.round(Math.max(0, accuracy - penalty));
 }
+
+export type CircleFit = { center: Point; r: number; coverage: number };
+
+const FIT_SAMPLES = 72;
+const COVERAGE_BINS = 36;
+
+/** 그린 경로를 길이 기준으로 고르게 나눈다. 마우스를 천천히 움직인 구간에 점이 몰려 피팅이 쏠리는 것을 막는다. */
+function resample(points: Point[], count: number): Point[] {
+  const lengths: number[] = [0];
+  for (let i = 1; i < points.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  }
+  const total = lengths[lengths.length - 1];
+  if (total === 0) return [];
+  const out: Point[] = [];
+  let seg = 1;
+  for (let k = 0; k < count; k++) {
+    const d = (total * k) / (count - 1);
+    while (seg < points.length - 1 && lengths[seg] < d) seg++;
+    const span = lengths[seg] - lengths[seg - 1] || 1;
+    const t = (d - lengths[seg - 1]) / span;
+    out.push({
+      x: points[seg - 1].x + (points[seg].x - points[seg - 1].x) * t,
+      y: points[seg - 1].y + (points[seg].y - points[seg - 1].y) * t,
+    });
+  }
+  return out;
+}
+
+/**
+ * 6.5 원 피팅: 대수적 최소제곱(Kåsa)으로 중심과 반지름을 구한다.
+ * coverage는 중심 둘레를 10°씩 36칸으로 나눴을 때 그린 선이 지나간 칸의 비율(0~1)이다.
+ * 점이 모자라거나 한 줄로 늘어서서 원을 정할 수 없으면 null.
+ */
+export function fitCircle(points: Point[]): CircleFit | null {
+  if (points.length < 3) return null;
+  const pts = resample(points, FIT_SAMPLES);
+  if (pts.length === 0) return null;
+  const n = pts.length;
+  const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+  const my = pts.reduce((s, p) => s + p.y, 0) / n;
+  let suu = 0, suv = 0, svv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
+  for (const p of pts) {
+    const u = p.x - mx;
+    const v = p.y - my;
+    suu += u * u;
+    suv += u * v;
+    svv += v * v;
+    suuu += u * u * u;
+    svvv += v * v * v;
+    suvv += u * v * v;
+    svuu += v * u * u;
+  }
+  const det = suu * svv - suv * suv;
+  if (Math.abs(det) < 1e-9) return null;
+  const b1 = 0.5 * (suuu + suvv);
+  const b2 = 0.5 * (svvv + svuu);
+  const uc = (svv * b1 - suv * b2) / det;
+  const vc = (suu * b2 - suv * b1) / det;
+  const r = Math.sqrt(uc * uc + vc * vc + (suu + svv) / n);
+  const center = { x: mx + uc, y: my + vc };
+  const bins = new Set<number>();
+  for (const p of pts) {
+    const angle = Math.atan2(p.y - center.y, p.x - center.x);
+    bins.add(Math.floor(((angle + Math.PI) / (2 * Math.PI)) * COVERAGE_BINS) % COVERAGE_BINS);
+  }
+  return { center, r, coverage: bins.size / COVERAGE_BINS };
+}

@@ -1,4 +1,4 @@
-import { WORLD, type Point } from "@/lib/game/types";
+import type { Point, World } from "@/lib/game/types";
 
 export type LineStyle = { color: string; width?: number; dash?: number[] };
 
@@ -18,7 +18,7 @@ export type View = ReturnType<typeof createView>;
  * 크기가 바뀌면(ResizeObserver) onResize로 다시 그리게 한다.
  * px 변환은 이 모듈만 한다.
  */
-export function createView(canvas: HTMLCanvasElement, onResize?: () => void) {
+export function createView(canvas: HTMLCanvasElement, world: World, onResize?: () => void) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("2D canvas를 쓸 수 없습니다.");
   let scale = 2; // CSS px per mm
@@ -30,7 +30,7 @@ export function createView(canvas: HTMLCanvasElement, onResize?: () => void) {
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    scale = Math.min(w / WORLD.width, h / WORLD.height);
+    scale = Math.min(w / world.width, h / world.height);
   }
 
   const observer = new ResizeObserver(() => {
@@ -87,6 +87,15 @@ export function createView(canvas: HTMLCanvasElement, onResize?: () => void) {
         ctx.rect(x, y, w, h);
         stroke({ color: style.stroke, width: style.width ?? 2, dash: style.dash });
       }
+    },
+    drawCircle(center: Point, r: number, style: { fill?: string; stroke?: string; width?: number; dash?: number[] }) {
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, r, 0, Math.PI * 2);
+      if (style.fill) {
+        ctx.fillStyle = style.fill;
+        ctx.fill();
+      }
+      if (style.stroke) stroke({ color: style.stroke, width: style.width ?? 2, dash: style.dash });
     },
     drawPolyline(points: Point[], style: LineStyle) {
       if (points.length < 2) return;

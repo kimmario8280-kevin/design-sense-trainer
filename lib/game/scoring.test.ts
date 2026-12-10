@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { accuracyScore, errorPercent, lineMetrics, problemScore, straightnessPenalty } from "./scoring";
-import { getStage } from "./types";
+import { accuracyScore, errorPercent, lineMetrics, problemScore, straightnessPenalty, fitCircle } from "./scoring";
+import { getStage, type Point } from "./types";
 
 describe("길이 오차율", () => {
   test("|사용자값 − 목표값| / 목표값 × 100", () => {
@@ -69,5 +69,47 @@ describe("문제 정확도 점수", () => {
     expect(problemScore(100, 15)).toBe(85);
     expect(problemScore(10, 15)).toBe(0);
     expect(problemScore(80.4, 0)).toBe(80);
+  });
+});
+
+function arc(cx: number, cy: number, r: number, from: number, to: number, count: number, noise = 0): Point[] {
+  return Array.from({ length: count }, (_, i) => {
+    const a = from + ((to - from) * i) / (count - 1);
+    const rr = r * (1 + noise * Math.sin(i * 12.9898));
+    return { x: cx + rr * Math.cos(a), y: cy + rr * Math.sin(a) };
+  });
+}
+
+describe("원 피팅 (6.5)", () => {
+  test("완벽한 원은 지름 오차 0.1% 이내로 피팅된다", () => {
+    const fit = fitCircle(arc(150, 85, 40, 0, Math.PI * 2, 60))!;
+    expect(Math.abs((fit.r * 2 - 80) / 80)).toBeLessThan(0.001);
+    expect(fit.center.x).toBeCloseTo(150, 0);
+    expect(fit.center.y).toBeCloseTo(85, 0);
+    expect(fit.coverage).toBe(1);
+  });
+
+  test("손으로 그린 것처럼 흔들려도 지름 오차 2% 이내로 피팅된다", () => {
+    const fit = fitCircle(arc(100, 60, 50, 0.3, 0.3 + Math.PI * 2, 120, 0.03))!;
+    expect(Math.abs((fit.r * 2 - 100) / 100)).toBeLessThan(0.02);
+  });
+
+  test("점이 고르지 않게 몰려 있어도 길이 기준으로 고르게 맞춘다", () => {
+    const dense = arc(100, 60, 30, 0, 1, 200);
+    const sparse = arc(100, 60, 30, 1, Math.PI * 2, 20);
+    const fit = fitCircle([...dense, ...sparse])!;
+    expect(Math.abs((fit.r * 2 - 60) / 60)).toBeLessThan(0.02);
+  });
+
+  test("반원은 한 바퀴의 절반 안팎만 채운 것으로 잰다", () => {
+    const fit = fitCircle(arc(100, 60, 40, 0, Math.PI, 40))!;
+    expect(fit.coverage).toBeGreaterThan(0.45);
+    expect(fit.coverage).toBeLessThan(0.6);
+  });
+
+  test("한 줄로 그은 선이나 점이 모자라면 null", () => {
+    expect(fitCircle([{ x: 0, y: 0 }, { x: 10, y: 0 }])).toBeNull();
+    expect(fitCircle(Array.from({ length: 10 }, (_, i) => ({ x: i * 5, y: 20 })))).toBeNull();
+    expect(fitCircle(Array.from({ length: 10 }, () => ({ x: 5, y: 5 })))).toBeNull();
   });
 });
