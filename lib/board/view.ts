@@ -2,18 +2,14 @@ import { WORLD, type Point } from "@/lib/game/types";
 
 export type LineStyle = { color: string; width?: number; dash?: number[] };
 
-/** CAD 도면 느낌의 캔버스 색 (CSS 토큰은 캔버스에서 직접 쓸 수 없어 상수로 둔다). */
+/** 밝은 제도 용지 느낌의 캔버스 색 (CSS 토큰은 캔버스에서 직접 쓸 수 없어 상수로 둔다). */
 export const COLORS = {
-  background: "#0a1a24",
-  gridMinor: "rgba(45, 212, 191, 0.10)",
-  gridMajor: "rgba(45, 212, 191, 0.26)",
-  line: "#2dd4bf",
-  answer: "#fbbf24",
-  user: "#7dd3fc",
-  text: "#cbd5e1",
+  background: "#fffdf6",
+  line: "#0f766e",
+  answer: "#d97706",
+  user: "#0369a1",
+  text: "#334155",
 } as const;
-
-export type GridLevel = "full" | "major" | "none";
 
 export type View = ReturnType<typeof createView>;
 
@@ -75,29 +71,22 @@ export function createView(canvas: HTMLCanvasElement, onResize?: () => void) {
       ctx.fillStyle = COLORS.background;
       ctx.fillRect(0, 0, canvas.width / (dpr * scale), canvas.height / (dpr * scale));
     },
-    /** 주 격자 10mm, 보조 격자 2mm */
-    drawGrid(level: GridLevel) {
-      if (level === "none") return;
-      const lines = (step: number, color: string) => {
-        ctx.beginPath();
-        for (let x = 0; x <= WORLD.width; x += step) {
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, WORLD.height);
-        }
-        for (let y = 0; y <= WORLD.height; y += step) {
-          ctx.moveTo(0, y);
-          ctx.lineTo(WORLD.width, y);
-        }
-        stroke({ color, width: 1 });
-      };
-      if (level === "full") lines(2, COLORS.gridMinor);
-      lines(10, COLORS.gridMajor);
-    },
     drawLine(a: Point, b: Point, style: LineStyle) {
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       stroke(style);
+    },
+    drawRect(x: number, y: number, w: number, h: number, style: { fill?: string; stroke?: string; width?: number; dash?: number[] }) {
+      if (style.fill) {
+        ctx.fillStyle = style.fill;
+        ctx.fillRect(x, y, w, h);
+      }
+      if (style.stroke) {
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        stroke({ color: style.stroke, width: style.width ?? 2, dash: style.dash });
+      }
     },
     drawPolyline(points: Point[], style: LineStyle) {
       if (points.length < 2) return;

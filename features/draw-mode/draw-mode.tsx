@@ -34,7 +34,6 @@ export function DrawMode({ problem, stageCfg, onFinish }: ModeProps) {
 
   const render = (view: View) => {
     view.clear();
-    view.drawGrid(stageCfg.grid);
     const pts = pointsRef.current;
     if (result && pts.length >= 2) {
       // 내가 그린 선 위에 정답 선(시작점에서 같은 방향, 목표 길이)을 겹친다.
@@ -80,7 +79,7 @@ export function DrawMode({ problem, stageCfg, onFinish }: ModeProps) {
     invalidate();
   }, [invalidate]);
 
-  // 5초 타이머
+  // 10초 타이머
   useEffect(() => {
     const timer = createTimer(problem.timeLimitMs, { onEnd: () => submit(true) });
     timerRef.current = timer;
@@ -110,7 +109,8 @@ export function DrawMode({ problem, stageCfg, onFinish }: ModeProps) {
       },
       onMove: (p) => {
         if (doneRef.current || !strokeActiveRef.current) return;
-        pointsRef.current.push(p);
+        // 마우스가 흔들려도 곧게 나오도록 시작점과 현재 위치만 이은 직선으로 보정한다.
+        pointsRef.current = [pointsRef.current[0], p];
         if (!hasDrawingRef.current) {
           hasDrawingRef.current = true;
           setHasDrawing(true);
@@ -120,7 +120,7 @@ export function DrawMode({ problem, stageCfg, onFinish }: ModeProps) {
       onEnd: (p) => {
         if (doneRef.current || !strokeActiveRef.current) return;
         strokeActiveRef.current = false;
-        pointsRef.current.push(p);
+        pointsRef.current = [pointsRef.current[0], p];
         // 움직임 없이 클릭만 한 경우는 그림으로 치지 않는다.
         if (!hasDrawingRef.current) pointsRef.current = [];
         invalidate();

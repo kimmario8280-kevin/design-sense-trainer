@@ -97,7 +97,7 @@ export function Game() {
               {nickname}
             </span>
             <RankBadge stage={record.maxStage} />
-            {record.title && <span className="text-sm font-semibold text-amber-300">{record.title}</span>}
+            {record.title && <span className="text-sm font-semibold text-amber-700">{record.title}</span>}
             <Button variant="outline" size="sm" onClick={changeNickname}>
               별명 변경
             </Button>

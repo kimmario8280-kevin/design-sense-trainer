@@ -8,8 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { isStageUnlocked, lockCondition } from "@/features/ranking";
 import { STAGES, type StageNumber, type UserRecord } from "@/lib/game/types";
 
-const GRID_LABEL = { full: "주·보조 격자", major: "주 격자만", none: "격자 없음" } as const;
-
 export function StageSelect({
   record,
   onStart,
@@ -44,7 +42,6 @@ export function StageSelect({
               <CardContent className="flex flex-col gap-4">
                 <ul className="text-sm text-muted-foreground">
                   <li>만점 허용 오차 ±{cfg.fullTol}%</li>
-                  <li>{GRID_LABEL[cfg.grid]}</li>
                   <li>통과 점수 {cfg.passScore}점</li>
                 </ul>
                 {unlocked ? (

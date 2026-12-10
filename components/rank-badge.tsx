@@ -3,11 +3,11 @@ import { cn } from "@/lib/utils";
 
 // 직급 배지는 색으로 구분한다 (Requirement.md 8장). 직급별 고유색이라 semantic token 대신 직접 지정한다.
 const COLORS: Record<StageNumber, string> = {
-  1: "bg-slate-400/20 text-slate-200 ring-slate-300/40",
-  2: "bg-emerald-400/20 text-emerald-200 ring-emerald-300/40",
-  3: "bg-sky-400/20 text-sky-200 ring-sky-300/40",
-  4: "bg-violet-400/20 text-violet-200 ring-violet-300/40",
-  5: "bg-amber-400/20 text-amber-200 ring-amber-300/50",
+  1: "bg-slate-200 text-slate-700 ring-slate-400/50",
+  2: "bg-emerald-100 text-emerald-800 ring-emerald-500/40",
+  3: "bg-sky-100 text-sky-800 ring-sky-500/40",
+  4: "bg-violet-100 text-violet-800 ring-violet-500/40",
+  5: "bg-amber-100 text-amber-800 ring-amber-500/50",
 };
 
 export function RankBadge({ stage, className }: { stage: StageNumber; className?: string }) {

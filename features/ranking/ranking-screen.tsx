@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 import { rankUsers, type RankRow } from "./ranking";
 
-const MEDALS = ["text-amber-300", "text-slate-300", "text-orange-400"];
+const MEDALS = ["text-amber-500", "text-slate-400", "text-orange-600"];
 const MEDAL_NAMES = ["금", "은", "동"];
 
 export function RankingScreen({
@@ -132,7 +132,7 @@ function RankTableRow({ row, highlight }: { row: RankRow; highlight: boolean }) 
       </TableCell>
       <TableCell>
         <RankBadge stage={row.record.maxStage} />
-        {row.record.title && <span className="ml-2 text-xs text-amber-300">{row.record.title}</span>}
+        {row.record.title && <span className="ml-2 text-xs text-amber-700">{row.record.title}</span>}
       </TableCell>
       <TableCell className="text-right font-mono">{row.score}</TableCell>
       <TableCell className="text-right font-mono">{row.tries}</TableCell>

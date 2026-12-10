@@ -1,34 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** 눈대중 관찰 단계에서 캔버스에 그려진 선의 길이(mm)를 픽셀에서 읽는다. */
+/** 눈대중 관찰 단계에서 캔버스에 그려진 두 블록 사이의 거리(mm)를 픽셀에서 읽는다. */
 async function measureLineMm(page: Page): Promise<number> {
   return page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="board-canvas"]')!;
     const ctx = canvas.getContext("2d")!;
     const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const dpr = canvas.width / canvas.clientWidth;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    const hits: [number, number][] = [];
+    const columns = new Set<number>();
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const i = (y * width + x) * 4;
-        if (Math.abs(data[i] - 45) < 14 && Math.abs(data[i + 1] - 212) < 14 && Math.abs(data[i + 2] - 191) < 14) {
-          hits.push([x, y]);
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-        }
+        if (Math.abs(data[i] - 15) < 14 && Math.abs(data[i + 1] - 118) < 14 && Math.abs(data[i + 2] - 110) < 14) columns.add(x);
       }
     }
-    const ys = (col: number) => {
-      const ys = hits.filter(([x]) => x === col).map(([, y]) => y);
-      return ys.reduce((a, b) => a + b, 0) / ys.length;
-    };
-    const r = 4 * dpr; // 끝점 점의 반지름
-    const dx = maxX - minX - 2 * r;
-    const dy = ys(maxX) - ys(minX);
+    // 블록 색이 있는 열 사이에서 가장 넓은 빈 구간이 두 블록 사이의 거리다.
+    const xs = [...columns].sort((a, b) => a - b);
+    let widest = 0;
+    for (let k = 1; k < xs.length; k++) widest = Math.max(widest, xs[k] - xs[k - 1] - 1);
     const scale = canvas.clientWidth / 300;
-    return Math.hypot(dx, dy) / dpr / scale;
+    return widest / dpr / scale;
   });
 }
 
@@ -50,7 +41,7 @@ async function playDraw(page: Page) {
 async function playEstimate(page: Page) {
   const submit = page.getByRole("button", { name: /^제출/ });
   const target = Math.round(await measureLineMm(page));
-  await expect(submit).toBeEnabled({ timeout: 5000 });
+  await expect(submit).toBeEnabled({ timeout: 8000 });
   const current = Number((await page.getByTestId("estimate-value").innerText()).replace(/\D/g, ""));
   let diff = target - current;
   const key = diff > 0 ? "ArrowRight" : "ArrowLeft";
@@ -70,7 +61,7 @@ async function playRound(page: Page) {
 }
 
 test("별명 입력부터 인턴 라운드, 승진, 랭킹, 재도전까지 한 바퀴를 돈다", async ({ page }) => {
-  test.setTimeout(120_000); // 눈대중 5문제는 문제당 최대 9.5초 걸린다
+  test.setTimeout(120_000); // 눈대중 5문제는 문제당 최대 16.5초 걸린다
   await page.goto("/");
   await page.getByLabel("별명").fill("태광");
   await page.getByRole("button", { name: "시작" }).click();

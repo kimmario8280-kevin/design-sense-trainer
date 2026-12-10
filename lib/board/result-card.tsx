@@ -13,7 +13,7 @@ export function ResultCard({ target, result, className }: { target: number; resu
         className,
       )}
     >
-      {perfect && <p className="text-xl font-bold tracking-wide text-amber-300">PERFECT!</p>}
+      {perfect && <p className="text-xl font-bold tracking-wide text-amber-600">PERFECT!</p>}
       <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5">
         <dt className="text-muted-foreground">목표값</dt>
         <dd>{target} mm</dd>
