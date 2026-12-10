@@ -3,14 +3,10 @@ import { expect, test } from "vitest";
 
 import Home from "@/app/page";
 
-test("홈 화면은 시작 안내 제목과 배포 링크를 보여준다", () => {
+test("첫 화면은 별명 입력과 시작 버튼을 보여 주고, 별명이 없으면 시작할 수 없다", () => {
   render(<Home />);
 
-  expect(
-    screen.getByRole("heading", { level: 1, name: /To get started/i })
-  ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Deploy Now/i })).toHaveAttribute(
-    "href",
-    expect.stringContaining("vercel.com/new")
-  );
+  expect(screen.getByRole("heading", { level: 1, name: "설계 감각 트레이너" })).toBeInTheDocument();
+  expect(screen.getByLabelText("별명")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "시작" })).toBeDisabled();
 });
