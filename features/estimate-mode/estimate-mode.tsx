@@ -53,7 +53,7 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
     }
   };
 
-  const { canvasRef, invalidate, scale } = useBoard(render);
+  const { canvasRef, invalidate } = useBoard(render);
 
   const submit = useCallback(
     (timedOut: boolean) => {
@@ -124,7 +124,8 @@ export function EstimateMode({ problem, stageCfg, onFinish }: ModeProps) {
   return (
     <div className="flex flex-col gap-3">
       <TimerBar startedAt={phaseStartedAt} totalMs={ANSWER_MS} frozen={phase === "result"} />
-      <BoardCanvas canvasRef={canvasRef} scale={scale}>
+      {/* 축척을 보여 주면 px을 mm로 환산해 계산으로 풀 수 있어 눈대중 모드에서는 표시하지 않는다. */}
+      <BoardCanvas canvasRef={canvasRef} scale={null}>
         {result && <ResultCard target={problem.target} result={result} />}
       </BoardCanvas>
       <div className="flex flex-col gap-2">
