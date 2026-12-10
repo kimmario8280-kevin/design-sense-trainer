@@ -4,6 +4,7 @@ import { RankBadge } from "@/components/rank-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { RoundOutcome } from "@/features/ranking";
+import { roundComment } from "@/lib/game/feedback";
 import { getStage, MASTER_TITLE, type ModeResult, type Problem, type StageConfig } from "@/lib/game/types";
 
 export type RoundSummary = {
@@ -31,6 +32,7 @@ export function ResultScreen({
 }) {
   const { stageCfg, problems, results, total, outcome, previousBest, rank } = summary;
   const { passed, promotedTo, newBest, becameMaster } = outcome;
+  const comment = roundComment(results);
 
   return (
     <section className="flex flex-col gap-6">
@@ -50,6 +52,12 @@ export function ResultScreen({
             >
               {passed ? "통과" : "실패"}
             </span>
+          </p>
+          <p data-testid="round-comment" className="mt-2 flex items-center gap-2 text-lg">
+            <span aria-hidden className="text-2xl leading-none">
+              {comment.emoji}
+            </span>
+            {comment.message}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -57,6 +57,7 @@ async function playRound(page: Page) {
     if (await page.getByTestId("estimate-value").count()) await playEstimate(page);
     else await playDraw(page);
     await expect(page.getByTestId("problem-result")).toBeVisible();
+    await expect(page.getByTestId("problem-feedback")).toBeVisible();
   }
 }
 
@@ -75,6 +76,7 @@ test("별명 입력부터 인턴 라운드, 승진, 랭킹, 재도전까지 한 
 
   await expect(page.getByTestId("round-verdict")).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId("result-row")).toHaveCount(10);
+  await expect(page.getByTestId("round-comment")).toBeVisible();
   await expect(page.getByTestId("round-verdict")).toHaveText("통과");
   await expect(page.getByTestId("promotion")).toContainText("사원 승진");
   await expect(page.getByTestId("best-record")).toContainText("최고 기록 갱신");

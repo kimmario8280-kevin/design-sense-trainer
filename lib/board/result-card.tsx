@@ -1,9 +1,10 @@
+import { feedbackFor } from "@/lib/game/feedback";
 import type { ModeResult } from "@/lib/game/types";
 import { cn } from "@/lib/utils";
 
-/** 문제 결과 오버레이(1.5초): 목표값 / 사용자값 / 오차 / 점수, 100점이면 PERFECT! */
+/** 문제 결과 오버레이(1.5초): 오차에 따른 반응 한마디와 목표값 / 사용자값 / 오차 / 점수 */
 export function ResultCard({ target, result, className }: { target: number; result: ModeResult; className?: string }) {
-  const perfect = result.accuracy === 100;
+  const feedback = feedbackFor(result);
   return (
     <div
       role="status"
@@ -13,7 +14,16 @@ export function ResultCard({ target, result, className }: { target: number; resu
         className,
       )}
     >
-      {perfect && <p className="text-xl font-bold tracking-wide text-amber-600">PERFECT!</p>}
+      <p
+        data-testid="problem-feedback"
+        data-tier={feedback.tier}
+        className={cn("flex items-center gap-2 text-lg font-bold", feedback.tier === "perfect" && "text-xl tracking-wide text-amber-600")}
+      >
+        <span aria-hidden className="text-3xl leading-none">
+          {feedback.emoji}
+        </span>
+        {feedback.message}
+      </p>
       <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5">
         <dt className="text-muted-foreground">목표값</dt>
         <dd>{target} mm</dd>
