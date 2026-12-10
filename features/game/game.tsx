@@ -96,7 +96,7 @@ export function Game() {
       <ScreenGuard />
       {nickname && record && !inRound && (
         <header className="flex items-center justify-between border-b border-border py-4">
-          <span className="font-heading text-lg font-semibold tracking-tight text-primary">설계 감각 트레이너</span>
+          <span className="font-heading text-lg font-semibold tracking-tight text-primary">눈대중 도면왕</span>
           <div className="flex items-center gap-3">
             <span data-testid="current-nickname" className="font-medium">
               {nickname}
