@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** 눈대중 관찰 단계에서 캔버스에 그려진 두 블록 사이의 거리(mm)를 픽셀에서 읽는다. */
+/** 눈대중 문제에서 캔버스에 그려진 두 블록 사이의 거리(mm)를 픽셀에서 읽는다. */
 async function measureLineMm(page: Page): Promise<number> {
   return page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="board-canvas"]')!;
@@ -41,7 +41,7 @@ async function playDraw(page: Page) {
 async function playEstimate(page: Page) {
   const submit = page.getByRole("button", { name: /^제출/ });
   const target = Math.round(await measureLineMm(page));
-  await expect(submit).toBeEnabled({ timeout: 8000 });
+  await expect(submit).toBeEnabled({ timeout: 5000 });
   const current = Number((await page.getByTestId("estimate-value").innerText()).replace(/\D/g, ""));
   let diff = target - current;
   const key = diff > 0 ? "ArrowRight" : "ArrowLeft";
@@ -61,7 +61,7 @@ async function playRound(page: Page) {
 }
 
 test("별명 입력부터 인턴 라운드, 승진, 랭킹, 재도전까지 한 바퀴를 돈다", async ({ page }) => {
-  test.setTimeout(120_000); // 눈대중 5문제는 문제당 최대 16.5초 걸린다
+  test.setTimeout(120_000); // 눈대중 5문제는 문제당 최대 11.5초 걸린다
   await page.goto("/");
   await page.getByLabel("별명").fill("태광");
   await page.getByRole("button", { name: "시작" }).click();
