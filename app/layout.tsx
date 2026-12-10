@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "설계 감각 트레이너",
+  title: "눈대중 도면왕",
   description: "그리기와 눈대중으로 치수 감각을 기르는 직급 승진형 게임",
 };
 
