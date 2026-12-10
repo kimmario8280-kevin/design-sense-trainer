@@ -14,7 +14,7 @@ export function NicknameScreen({ recent, onEnter }: { recent: string[]; onEnter:
   return (
     <section className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 py-16">
       <div className="flex flex-col gap-2">
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">눈대중 도면왕</h1>
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">눈대중 달인</h1>
         <p className="text-muted-foreground">그리기와 눈대중으로 길이 감각을 기르고, 직급을 올려 보세요.</p>
       </div>
 
