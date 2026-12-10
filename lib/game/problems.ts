@@ -3,7 +3,6 @@ import { WORLD, type Problem } from "./types";
 export type Rng = () => number;
 
 const DRAW_TIME_MS = 10000;
-export const OBSERVE_MS = 5000;
 export const ANSWER_MS = 10000;
 export const ESTIMATE_MAX = 250;
 /** 눈대중 문제의 블록 크기(mm). 거리는 두 블록의 안쪽 면 사이로 잰다. */
@@ -30,7 +29,7 @@ function drawProblem(rng: Rng, index: number, id: string): Problem {
 
 function estimateProblem(rng: Rng, index: number, id: string): Problem {
   const target = int(rng, 20, 200); // 20–200mm, 1mm 단위
-  // origin은 왼쪽 블록의 오른쪽 면(거리를 재는 기준)이다. 최대 250mm 답변까지 오른쪽 블록이 도면 안에 들어가게 왼쪽에 둔다.
+  // origin은 왼쪽 블록의 오른쪽 면(거리를 재는 기준)이다. 두 블록은 문제 내내 고정이고, 오른쪽 블록은 최대 250mm 거리까지 도면 안에 들어가게 왼쪽에 둔다.
   const origin = { x: int(rng, 20, 30), y: WORLD.height / 2 + int(rng, -15, 15) };
   return {
     id: `${id}-e${index}`,
@@ -38,10 +37,10 @@ function estimateProblem(rng: Rng, index: number, id: string): Problem {
     type: "length",
     target,
     unit: "mm",
-    prompt: "잠깐 보여 주는 두 블록 사이의 거리를 기억하세요",
+    prompt: "두 블록 사이의 거리를 눈대중으로 맞추세요",
     geometry: { origin, baseAngle: 0 },
     sliderStart: int(rng, 0, ESTIMATE_MAX),
-    timeLimitMs: OBSERVE_MS + ANSWER_MS,
+    timeLimitMs: ANSWER_MS,
   };
 }
 

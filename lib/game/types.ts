@@ -43,7 +43,7 @@ export type Problem = {
   };
   /** 눈대중 슬라이더의 무작위 시작값. 그리기에서는 0. */
   sliderStart: number;
-  timeLimitMs: number; // 그리기 10000, 눈대중은 관찰 5000 + 답변 10000
+  timeLimitMs: number; // 그리기 10000, 눈대중 10000
 };
 
 export type ModeResult = {

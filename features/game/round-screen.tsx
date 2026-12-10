@@ -1,6 +1,9 @@
 "use client";
 
+import { EyeIcon, PencilLineIcon } from "lucide-react";
+
 import { RankBadge } from "@/components/rank-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Mode as DrawMode } from "@/features/draw-mode";
 import { Mode as EstimateMode } from "@/features/estimate-mode";
@@ -32,7 +35,17 @@ export function RoundScreen({
           <span data-testid="problem-number" className="text-lg">
             문제 {index + 1}/{problems.length}
           </span>
-          <span className="text-muted-foreground">{problem.mode === "draw" ? "그리기" : "눈대중"}</span>
+          {problem.mode === "draw" ? (
+            <Badge data-testid="mode-label" className="h-7 gap-1.5 px-3 text-sm [&>svg]:size-4!">
+              <PencilLineIcon aria-hidden />
+              그리기 모드
+            </Badge>
+          ) : (
+            <Badge data-testid="mode-label" variant="outline" className="h-7 gap-1.5 border-primary px-3 text-sm text-primary [&>svg]:size-4!">
+              <EyeIcon aria-hidden />
+              눈대중 모드
+            </Badge>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <span data-testid="running-score">

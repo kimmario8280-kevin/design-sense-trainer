@@ -29,8 +29,8 @@ describe("generateRound", () => {
     }
   });
 
-  test("시간 제한: 그리기 10초, 눈대중 관찰 5초 + 답변 10초", () => {
-    for (const p of round) expect(p.timeLimitMs).toBe(p.mode === "draw" ? 10000 : 15000);
+  test("시간 제한: 그리기 10초, 눈대중 10초", () => {
+    for (const p of round) expect(p.timeLimitMs).toBe(10000);
   });
 
   test("눈대중 슬라이더 시작값은 0–250 범위 정수, 문제 id는 서로 다르다", () => {
