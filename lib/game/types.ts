@@ -29,20 +29,26 @@ export function getStage(stage: number): StageConfig {
   return cfg;
 }
 
-/** 이번 범위에서는 길이 문제만 출제한다. */
+/** 길이와 원 지름 문제를 출제한다(각도는 범위 밖). */
 export type Problem = {
   id: string;
   mode: "draw" | "estimate";
-  type: "length";
+  type: "length" | "circle";
   target: number; // 목표값 (mm)
   unit: "mm";
   prompt: string;
+  /** 이 문제를 그리는 도면 크기(mm). 화면 보정 중이면 창에 실제 크기로 들어가는 만큼으로 줄어든다. */
+  world: World;
   geometry: {
-    origin: Point; // 눈대중 왼쪽 블록의 오른쪽 면 중심(거리의 기준점)
+    /** 눈대중 길이는 왼쪽 블록의 오른쪽 면 중심(거리의 기준점), 눈대중 원은 원의 중심 */
+    origin: Point;
     baseAngle: number; // 눈대중은 항상 0(가로 방향)
+    blockSize?: number; // 눈대중 원을 감싸는 정사각 블록의 한 변(mm)
   };
   /** 눈대중 슬라이더의 무작위 시작값. 그리기에서는 0. */
   sliderStart: number;
+  /** 눈대중 슬라이더의 최댓값. 그리기에서는 0. */
+  sliderMax: number;
   timeLimitMs: number; // 그리기 10000, 눈대중 10000
 };
 
@@ -60,6 +66,8 @@ export type ModeResult = {
 export type ModeProps = {
   problem: Problem;
   stageCfg: StageConfig;
+  /** true면 타이머가 멈추고 입력을 받지 않는다(일시정지). */
+  paused?: boolean;
   onFinish: (result: ModeResult) => void;
 };
 
@@ -80,4 +88,5 @@ export type StoreData = {
 };
 
 /** 가상 도면 크기(mm). 화면 크기에 맞춰 축척만 바뀐다. */
-export const WORLD = { width: 300, height: 170 } as const;
+export type World = { width: number; height: number };
+export const WORLD: World = { width: 300, height: 170 };

@@ -32,8 +32,10 @@ function hash(text: string): number {
 }
 
 /** 문제 하나의 반응. 같은 구간 안의 문구는 문제 id로 골라, 같은 문제는 늘 같은 문구가 나온다. */
-export function feedbackFor(result: Pick<ModeResult, "problemId" | "accuracy" | "errorPercent">): Feedback {
+export function feedbackFor(result: Pick<ModeResult, "problemId" | "accuracy" | "errorPercent"> & { status?: ModeResult["status"] }): Feedback {
   const tier = feedbackTier(result);
+  // 제출은 했지만 도형이 완성되지 않은 경우(예: 덜 그린 원)는 시간 초과 문구 대신 이유를 알려 준다.
+  if (tier === "none" && result.status === "invalid") return { tier, emoji: "🤔", message: "원이 완성되지 않았어요" };
   const { emoji, messages } = TIERS[tier];
   return { tier, emoji, message: messages[hash(result.problemId) % messages.length] };
 }

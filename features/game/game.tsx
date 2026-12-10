@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { RankBadge } from "@/components/rank-badge";
 import { Button } from "@/components/ui/button";
+import { CalibrationDialog } from "@/features/calibration";
 import {
   enterUser,
   getServerSnapshot,
@@ -13,8 +14,10 @@ import {
   updateUser,
 } from "@/features/player";
 import { applyRoundResult, createUserRecord, rankUsers, RankingScreen, startAttempt } from "@/features/ranking";
+import { worldForViewport } from "@/lib/board/calibration";
+import { useCalibration } from "@/lib/board/use-calibration";
 import { generateRound } from "@/lib/game/problems";
-import { getStage, type ModeResult, type Problem, type StageNumber } from "@/lib/game/types";
+import { getStage, type ModeResult, type Problem, type StageNumber, WORLD } from "@/lib/game/types";
 
 import { MainScreen } from "./main-screen";
 import { NicknameScreen } from "./nickname-screen";
@@ -35,6 +38,8 @@ export function Game() {
   const store = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [nickname, setNickname] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: "nickname" });
+  const [calibrating, setCalibrating] = useState(false);
+  const calibration = useCalibration();
   const [lastSummary, setLastSummary] = useState<{ stage: StageNumber; summary: RoundSummary } | null>(null);
 
   const record = nickname ? (store.users[nickname] ?? createUserRecord()) : null;
@@ -54,7 +59,7 @@ export function Game() {
   function startStage(stage: StageNumber) {
     if (!nickname) return;
     updateUser(nickname, startAttempt);
-    setScreen({ name: "round", stage, problems: generateRound(), results: [] });
+    setScreen({ name: "round", stage, problems: generateRound(Math.random, calibration.pxPerMm ? worldForViewport(calibration.pxPerMm, window.innerWidth, window.innerHeight) : WORLD), results: [] });
   }
 
   function finishProblem(current: Extract<Screen, { name: "round" }>, result: ModeResult) {
@@ -98,12 +103,17 @@ export function Game() {
             </span>
             <RankBadge stage={record.maxStage} />
             {record.title && <span className="text-sm font-semibold text-amber-700">{record.title}</span>}
+            <Button variant="ghost" size="sm" data-testid="open-calibration" onClick={() => setCalibrating(true)}>
+              화면 보정
+              {calibration.status === "active" && <span className="ml-1 text-xs text-primary">(적용 중)</span>}
+            </Button>
             <Button variant="outline" size="sm" onClick={changeNickname}>
               별명 변경
             </Button>
           </div>
         </header>
       )}
+      <CalibrationDialog open={calibrating} onOpenChange={setCalibrating} />
       <main className="flex flex-1 flex-col py-6">
         {screen.name === "nickname" && <NicknameScreen recent={store.recentNicknames} onEnter={enter} />}
         {screen.name === "main" && record && (

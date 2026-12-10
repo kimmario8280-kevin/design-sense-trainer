@@ -38,6 +38,12 @@ describe("feedbackFor", () => {
     expect(messages.size).toBeGreaterThan(1);
   });
 
+  test("제출했지만 원이 완성되지 않았으면 이유를 알려 준다", () => {
+    const f = feedbackFor({ problemId: "x", accuracy: 0, errorPercent: null, status: "invalid" });
+    expect(f).toMatchObject({ tier: "none", message: "원이 완성되지 않았어요" });
+    expect(feedbackFor({ problemId: "x", accuracy: 0, errorPercent: null, status: "timeout" }).message).toBe("시간이 다 됐어요…");
+  });
+
   test("perfect 문구는 PERFECT!", () => {
     expect(feedbackFor({ problemId: "x", accuracy: 100, errorPercent: 0 }).message).toBe("PERFECT!");
   });
